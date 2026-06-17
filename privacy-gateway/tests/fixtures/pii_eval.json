@@ -1,0 +1,37 @@
+[
+  {"text": "Si Maria Santos at Juan dela Cruz ang nag-report.",
+   "gold": [{"type": "PERSON", "surface": "Maria Santos"}, {"type": "PERSON", "surface": "Juan dela Cruz"}]},
+  {"text": "John Smith and Marie-Claude Tremblay joined from Calgary.",
+   "gold": [{"type": "PERSON", "surface": "John Smith"}, {"type": "PERSON", "surface": "Marie-Claude Tremblay"}]},
+  {"text": "kausap ko si Ate Lourdes kahapon tungkol sa budget.",
+   "gold": [{"type": "PERSON", "surface": "Lourdes"}]},
+
+  {"text": "my SIN is 046 454 286 and the backup is 130692544.",
+   "gold": [{"type": "CA_SIN", "surface": "046 454 286"}, {"type": "CA_SIN", "surface": "130692544"}]},
+  {"text": "mail it to K1A 0T6 here in Ottawa.",
+   "gold": [{"type": "CA_POSTAL_CODE", "surface": "K1A 0T6"}]},
+  {"text": "call me at +1 (416) 555-0132 or 905.234.5678.",
+   "gold": [{"type": "NANP_PHONE", "surface": "+1 (416) 555-0132"}, {"type": "NANP_PHONE", "surface": "905.234.5678"}]},
+  {"text": "BC health PHN 9012 372 173 on file.",
+   "gold": [{"type": "CA_HEALTH_BC_PHN", "surface": "9012 372 173"}]},
+  {"text": "his US SSN is 078-05-1120 from before he moved.",
+   "gold": [{"type": "US_SSN", "surface": "078-05-1120"}]},
+  {"text": "padala ko via GCash 0917 123 4567 kay nanay.",
+   "gold": [{"type": "PH_MOBILE_NUMBER", "surface": "0917 123 4567"}]},
+
+  {"text": "we lost the deal to Globex and Initech on that account.",
+   "custom_terms": [{"canonical": "Globex Corporation", "type": "COMPANY", "aliases": ["Globex"]},
+                    {"canonical": "Initech", "type": "COMPANY", "aliases": ["Initech Inc"]}],
+   "gold": [{"type": "COMPANY", "surface": "Globex"}, {"type": "COMPANY", "surface": "Initech"}]},
+  {"text": "Project Falcon timeline slipped; talk to PCL about it.",
+   "custom_terms": [{"canonical": "Project Falcon", "type": "PROJECT"},
+                    {"canonical": "PCL Construction", "type": "COMPANY", "aliases": ["PCL"], "match_mode": "exact"}],
+   "gold": [{"type": "PROJECT", "surface": "Project Falcon"}, {"type": "COMPANY", "surface": "PCL"}]},
+
+  {"text": "Maybe it was Jon Smith, not John, who signed off.",
+   "gold": [{"type": "PERSON", "surface": "Jon Smith"}],
+   "note": "ASR-noise — mis-transcribed name; the NER must still catch it"},
+  {"text": "si Mariya Santoz daw ang nag-file ng report.",
+   "gold": [{"type": "PERSON", "surface": "Mariya Santoz"}],
+   "note": "ASR-noise — mis-transcribed name"}
+]

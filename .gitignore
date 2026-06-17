@@ -1,0 +1,41 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+
+# Secrets & runtime config (never commit — ship .env.example only)
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+certs/
+
+# Local data / runtime artifacts
+data/
+*.log
+*.db
+*.sqlite
+*.sqlite3
+
+# Audio
+*.wav
+*.mp3
+*.m4a
+*.flac
+
+# Model weights / caches (downloaded at runtime, never vendored)
+*.pt
+*.bin
+*.safetensors
+*.gguf
+*.onnx
+*.ckpt
+
+# JS
+node_modules/
+
+.DS_Store

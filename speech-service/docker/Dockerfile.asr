@@ -1,0 +1,19 @@
+# Hardened ASR image for Whisper-on-vLLM.
+#
+# The base text-LLM vLLM image serves Whisper but lacks the audio-decode libs the
+# transcription endpoint needs (it returns "Invalid or unsupported audio file"
+# for any input). Bake them in so the ASR is durable (no ad-hoc pip-in-container).
+#
+# vLLM's audio loader (vllm/multimodal/audio.py) decodes & resamples via PyAV
+# (`av`, libswresample/FFmpeg) and uses soundfile/librosa; scipy ships in the base.
+# Missing `av` is the real failure mode — without it every decode raises the
+# misleading "Failed to load audio via soundfile: Please install vllm[audio]".
+#
+# Build on the host that has the base image (your GPU host):
+#   docker build -f docker/Dockerfile.asr -t speech-asr:latest .
+#
+# ARG lets you override the base for other hosts/architectures.
+ARG ASR_BASE=vllm/vllm-openai:gemma4-0505-arm64-cu130
+FROM ${ASR_BASE}
+RUN pip install --no-cache-dir soundfile librosa av
+# Entrypoint stays the base image's ["vllm","serve"]; pass model/flags as the command.

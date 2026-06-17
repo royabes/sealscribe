@@ -1,0 +1,20 @@
+# speech-service gateway WITH the Kokoro local TTS engine baked in.
+#
+# Kokoro runs in-process (app/services._synthesize_kokoro), CPU-capable (no GPU),
+# so it's the lighter "real backend" to add when GPU memory is tight. It still
+# pulls torch (CPU) + espeak-ng, so the image is larger than the slim gateway.
+# Build:
+#   docker build -f docker/Dockerfile.tts -t speech-service-tts:latest .
+#
+# Run (CPU TTS; activate Kokoro via admin or config):
+#   docker run -d --name speech-service-tts --restart unless-stopped \
+#     -e SPEECH_DEV_STUB_MODE=false -e SPEECH_REQUIRE_AUTH=true -e SPEECH_API_KEYS=<key> \
+#     -e SPEECH_VLLM_ENDPOINT=http://host.docker.internal:8001 \
+#     --add-host host.docker.internal:host-gateway -p 8086:8080 \
+#     speech-service-tts:latest
+#   # then: PATCH /admin/models/tts {"active":"kokoro"}  (or edit config/models.yaml)
+ARG GATEWAY_BASE=speech-service:latest
+FROM ${GATEWAY_BASE}
+RUN apt-get update && apt-get install -y --no-install-recommends espeak-ng \
+    && rm -rf /var/lib/apt/lists/*
+RUN pip install --no-cache-dir kokoro soundfile

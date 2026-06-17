@@ -1,0 +1,8 @@
+# Service core (light — the deterministic floor + dictionary + reversible engine are
+# pure Python, so CI installs only this). The name-NER deps (torch CPU, span-marker,
+# gliner, onnxruntime) are heavy and lazy-imported; they're added in the Dockerfile.
+fastapi
+uvicorn[standard]
+pydantic
+pydantic-settings
+httpx

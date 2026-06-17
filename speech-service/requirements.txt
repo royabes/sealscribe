@@ -1,0 +1,18 @@
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
+pydantic==2.10.4
+pydantic-settings==2.7.0
+PyYAML==6.0.2
+httpx==0.28.1
+python-multipart==0.0.20
+websockets==14.1
+pytest==8.3.4
+pytest-asyncio==0.24.0
+
+# --- Optional real-backend deps (lazily imported; kept out of the base install
+#     so dev/CI stays light — without them, that backend returns 503) ---
+# Diarization (pyannote):       pip install "pyannote.audio>=3.1" torch torchaudio
+# WhisperX transcription:       pip install whisperx torch
+# Kokoro TTS (local, CPU-ok):   pip install kokoro soundfile numpy
+# (vLLM STT/LLM/Orpheus-TTS and WhisperLive are HTTP backends — no local lib, just
+#  set their SPEECH_*_ENDPOINT.)

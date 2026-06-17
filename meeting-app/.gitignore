@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+*.log
+data/
+*.wav
+*.mp3
+*.m4a
+*.flac
+.DS_Store
+data/dictionary.json
+*.key
+certs/

@@ -1,0 +1,40 @@
+# speech-service gateway WITH pyannote diarization baked in (GB10 / DGX-class host).
+#
+# pyannote runs in-process (app/services._diarize_pyannote lazily imports it), so
+# real diarization needs torch + pyannote.audio in the gateway image AND GPU access
+# + an HF token at runtime. This image is heavy (~several GB). Build:
+#   docker build -f docker/Dockerfile.diarization -t speech-service-diar:latest .
+# or use scripts/deploy-diar.sh (idempotent build+run, restart policy, HF cache).
+#
+# STACK (validated on the GB10, 2026-06-16): cu130 torch + pyannote.audio 4.0.4.
+#   - torch from the cu130 (CUDA 13) index has NATIVE Blackwell sm_121 kernels, so
+#     torch.cuda.is_available() is True with no capability spoof — the app/blackwell
+#     sm_121 shim is NOT needed here (left opt-in, default off).
+#   - pyannote 4.x uses torchcodec (needs ffmpeg) for audio I/O. The OLD pyannote
+#     3.3.2 is a dependency dead-end on this stack (it needs torchaudio's removed
+#     classic backend API + huggingface_hub<0.26, which break transformers/lightning).
+#   - Measured peak VRAM ~0.5 GB (≈2 GB with CUDA context) — a good neighbor.
+#   - The active model is pyannote/speaker-diarization-community-1 (gated on HF);
+#     supply SPEECH_PYANNOTE_HF_TOKEN and accept the model terms first.
+#
+# ⚠️ Uses the shared GPU/unified memory — check `free -g` headroom before deploying.
+ARG GATEWAY_BASE=speech-service:latest
+FROM ${GATEWAY_BASE}
+
+USER root
+# ffmpeg/libsndfile for torchcodec + soundfile audio decode.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libsndfile1 ffmpeg \
+    && rm -rf /var/lib/apt/lists/*
+
+# aarch64 + CUDA 13 torch/torchaudio FIRST (the cu130 index — NOT the default CPU
+# wheels), so pyannote resolves against the GPU build.
+ARG TORCH_INDEX_URL=https://download.pytorch.org/whl/cu130
+RUN pip install --no-cache-dir torch torchaudio --index-url ${TORCH_INDEX_URL}
+
+# pyannote 4.0.4 (pulls torchcodec + a modern huggingface_hub/transformers/lightning
+# that are mutually compatible — do NOT downgrade hub).
+RUN pip install --no-cache-dir "pyannote.audio==4.0.4"
+
+# Keep the CUDA allocator from grabbing large contiguous blocks on shared memory.
+ENV PYTORCH_CUDA_ALLOC_CONF=max_split_size_mb:256

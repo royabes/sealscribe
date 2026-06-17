@@ -1,0 +1,18 @@
+# WhisperLive — streaming STT WebSocket server for the platform's /v1/realtime.
+# CPU-only (faster-whisper / CTranslate2) so it's a good neighbour on the shared box;
+# the small model is requested per-connection by speech-service's realtime config.
+# Build + run via scripts/deploy-whisperlive.sh.
+FROM python:3.12-slim
+
+WORKDIR /app
+# portaudio19-dev + gcc + python3-dev let PyAudio (a whisper-live dep, only used by its
+# CLIENT mic) build on aarch64; ffmpeg/libgomp1 are for the server's decode + CTranslate2.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        ffmpeg libgomp1 portaudio19-dev gcc python3-dev \
+    && rm -rf /var/lib/apt/lists/*
+RUN pip install --no-cache-dir whisper-live
+
+EXPOSE 9090
+# single_model = load one shared model (the client config picks 'small'); faster_whisper
+# is the CPU CTranslate2 backend (no GPU contention with the vLLMs).
+CMD ["python", "-c", "from whisper_live.server import TranscriptionServer; TranscriptionServer().run('0.0.0.0', port=9090, backend='faster_whisper', single_model=True)"]

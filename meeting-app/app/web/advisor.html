@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>🔒 Private Advisor</title>
+<style>
+  :root{--bg:#1a1710;--line:#3a3322;--fg:#e8e2d2;--accent:#d9a441}
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--fg);margin:0;padding:16px}
+  h1{font-size:15px;margin:0 0 4px}
+  .sub{color:#a89c80;font-size:12px}
+  button{padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:#241f15;color:var(--fg);cursor:pointer;font-size:13px}
+  button.primary{background:var(--accent);color:#1a1710;border-color:var(--accent);font-weight:600}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  input{width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid var(--line);background:#241f15;color:var(--fg)}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+  #out,#rwOut{white-space:pre-wrap;line-height:1.6;font-size:14px;margin-top:10px}
+  #rwOut{color:#a89c80}
+  .pill{font-size:11px;border:1px solid var(--line);border-radius:999px;padding:1px 8px}
+</style>
+</head>
+<body>
+  <h1>🔒 Private Advisor</h1>
+  <div class="sub">Visible only in this window — never on a screen-share of the main tab. Coaching runs on the live transcript, redacted before it leaves the box.</div>
+  <div class="row">
+    <button class="primary" id="ask">Coach me</button>
+    <span class="pill" id="link">waiting for the live meeting…</span>
+  </div>
+  <div id="out" role="status" aria-live="polite"></div>
+  <hr style="border-color:var(--line);margin:16px 0">
+  <div class="sub">Rephrase a line before you say it:</div>
+  <div class="row"><input id="rwIn" aria-label="Line to rephrase" placeholder="Type a line…"></div>
+  <div class="row">
+    <button data-mode="soften">Soften</button>
+    <button data-mode="firm">Firm up</button>
+    <button data-mode="question">As a question</button>
+  </div>
+  <div id="rwOut" aria-live="polite"></div>
+<script>
+let liveText = "";
+const $ = s => document.querySelector(s);
+// receive the live transcript from the main window (same-origin BroadcastChannel)
+if ("BroadcastChannel" in window) {
+  const ch = new BroadcastChannel("sealscribe-live");
+  ch.onmessage = e => { if (e.data && typeof e.data.text === "string") { liveText = e.data.text; $("#link").textContent = liveText ? "● receiving live transcript" : "waiting…"; } };
+}
+$("#ask").onclick = async () => {
+  const text = (liveText || "").trim(), out = $("#out");
+  if (!text) { out.textContent = "No transcript yet — start a live meeting in the main window."; return; }
+  const b = $("#ask"), old = b.textContent; b.disabled = true; b.textContent = "Thinking…";
+  out.textContent = "Thinking… (private)";
+  try {
+    const r = await fetch("/ai/advise", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
+    const d = await r.json(); out.textContent = r.ok ? (d.text || "") : ("Advisor unavailable: " + (d.detail || r.status));
+  } catch (e) { out.textContent = "Advisor unavailable: " + e.message; }
+  finally { b.disabled = false; b.textContent = old; }
+};
+document.querySelectorAll("[data-mode]").forEach(btn => btn.onclick = async () => {
+  const line = ($("#rwIn").value || "").trim(), out = $("#rwOut");
+  if (!line) { out.textContent = "Type a line to rephrase."; return; }
+  out.textContent = "Rephrasing…";
+  try {
+    const r = await fetch("/ai/rewrite", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: line, mode: btn.dataset.mode }) });
+    const d = await r.json(); out.textContent = r.ok ? (d.text || "") : ("Unavailable: " + (d.detail || r.status));
+  } catch (e) { out.textContent = "Unavailable: " + e.message; }
+});
+</script>
+</body>
+</html>

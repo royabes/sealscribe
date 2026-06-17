@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" font-family="'Space Grotesk','Inter','DejaVu Sans','Helvetica',sans-serif">
+  <defs>
+    <marker id="arr" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#8A93A0"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="675" fill="#F7F8FA"/>
+
+  <!-- ===== header ===== -->
+  <g transform="translate(90,52)">
+    <rect x="0"   y="34" width="10" height="14" rx="2" fill="#2F9B90"/>
+    <rect x="16"  y="24" width="10" height="24" rx="2" fill="#2F9B90"/>
+    <rect x="32"  y="12" width="10" height="36" rx="2" fill="#2F9B90"/>
+    <rect x="48"  y="2"  width="14" height="46" rx="2" fill="#BE6E25"/>
+    <rect x="70"  y="12" width="10" height="36" rx="2" fill="#2F9B90"/>
+    <rect x="86"  y="24" width="10" height="24" rx="2" fill="#2F9B90"/>
+    <rect x="102" y="34" width="10" height="14" rx="2" fill="#2F9B90"/>
+  </g>
+  <text x="222" y="98" font-size="56" font-weight="700" fill="#1A2230" letter-spacing="-1">Sealscribe</text>
+  <text x="92" y="138" font-size="23" fill="#5B6675">Own your meetings. Free, self-hosted, private — no subscription, no cloud.</text>
+  <line x1="90" y1="162" x2="1110" y2="162" stroke="#E2E6EC" stroke-width="2"/>
+
+  <!-- ===== the privacy boundary loop ===== -->
+  <g font-size="18">
+    <!-- speech -->
+    <rect x="90" y="216" width="120" height="56" rx="10" fill="#FFFFFF" stroke="#C7CFDA" stroke-width="1.5"/>
+    <text x="150" y="250" font-size="18" fill="#1A2230" text-anchor="middle">speech</text>
+    <line x1="210" y1="244" x2="252" y2="244" stroke="#8A93A0" stroke-width="2" marker-end="url(#arr)"/>
+
+    <!-- mini waveform -->
+    <g transform="translate(262,224)">
+      <rect x="0"  y="26" width="7" height="12" rx="1.5" fill="#2F9B90"/>
+      <rect x="11" y="18" width="7" height="20" rx="1.5" fill="#2F9B90"/>
+      <rect x="22" y="8"  width="7" height="30" rx="1.5" fill="#2F9B90"/>
+      <rect x="33" y="0"  width="9" height="38" rx="1.5" fill="#BE6E25"/>
+      <rect x="46" y="8"  width="7" height="30" rx="1.5" fill="#2F9B90"/>
+      <rect x="57" y="18" width="7" height="20" rx="1.5" fill="#2F9B90"/>
+      <rect x="68" y="26" width="7" height="12" rx="1.5" fill="#2F9B90"/>
+    </g>
+    <line x1="345" y1="244" x2="385" y2="244" stroke="#8A93A0" stroke-width="2" marker-end="url(#arr)"/>
+
+    <!-- redact -->
+    <rect x="392" y="216" width="118" height="56" rx="10" fill="#FBF1E6" stroke="#BE6E25" stroke-width="1.8"/>
+    <text x="451" y="250" font-size="18" font-weight="600" fill="#BE6E25" text-anchor="middle">redact</text>
+    <line x1="510" y1="244" x2="552" y2="244" stroke="#8A93A0" stroke-width="2" marker-end="url(#arr)"/>
+
+    <!-- redacted text panel -->
+    <rect x="560" y="216" width="300" height="56" rx="10" fill="#FFFFFF" stroke="#C7CFDA" stroke-width="1.5"/>
+    <text x="710" y="250" font-size="18" fill="#6B7280" text-anchor="middle" font-family="'JetBrains Mono','DejaVu Sans Mono',monospace">"&lt;PERSON_1&gt; said &lt;DATE_2&gt;"</text>
+    <line x1="860" y1="244" x2="902" y2="244" stroke="#8A93A0" stroke-width="2" marker-end="url(#arr)"/>
+
+    <!-- local LLM -->
+    <rect x="910" y="216" width="170" height="56" rx="10" fill="#EEF1F8" stroke="#3B4A6B" stroke-width="1.8"/>
+    <text x="995" y="250" font-size="18" font-weight="600" fill="#3B4A6B" text-anchor="middle">local LLM</text>
+
+    <!-- return connector: LLM bottom -> down -> left -> restored panel -->
+    <path d="M 995 272 L 995 330 L 862 330" fill="none" stroke="#8A93A0" stroke-width="2" marker-end="url(#arr)"/>
+    <text x="900" y="322" font-size="15" fill="#2F8076" font-weight="600">restore</text>
+
+    <!-- bottom row: restored text -> you -->
+    <rect x="560" y="302" width="300" height="56" rx="10" fill="#EAF6F3" stroke="#2F9B90" stroke-width="1.5"/>
+    <text x="710" y="336" font-size="18" fill="#2F8076" text-anchor="middle" font-family="'JetBrains Mono','DejaVu Sans Mono',monospace">"Maria said Tuesday"</text>
+    <line x1="560" y1="330" x2="212" y2="330" stroke="#8A93A0" stroke-width="2" marker-end="url(#arr)"/>
+
+    <!-- you -->
+    <rect x="90" y="302" width="120" height="56" rx="10" fill="#FFFFFF" stroke="#C7CFDA" stroke-width="1.5"/>
+    <text x="150" y="336" font-size="18" fill="#1A2230" text-anchor="middle">you</text>
+  </g>
+
+  <text x="92" y="410" font-size="15" fill="#8A93A0">The model only ever sees pseudonyms. Names are restored on your side — and the transcript on disk stays redacted.</text>
+
+  <!-- ===== three services ===== -->
+  <g>
+    <!-- speech-service -->
+    <rect x="90" y="446" width="326" height="104" rx="12" fill="#FFFFFF" stroke="#E2E6EC" stroke-width="1.5"/>
+    <rect x="90" y="446" width="326" height="5" rx="2.5" fill="#2F9B90"/>
+    <text x="112" y="492" font-size="22" font-weight="700" fill="#1A2230">speech-service</text>
+    <text x="112" y="520" font-size="15.5" fill="#5B6675">OpenAI-compatible · STT · diarization</text>
+    <text x="112" y="540" font-size="15.5" fill="#5B6675">summarization · TTS</text>
+
+    <!-- privacy-gateway -->
+    <rect x="437" y="446" width="326" height="104" rx="12" fill="#FFFFFF" stroke="#E2E6EC" stroke-width="1.5"/>
+    <rect x="437" y="446" width="326" height="5" rx="2.5" fill="#BE6E25"/>
+    <text x="459" y="492" font-size="22" font-weight="700" fill="#1A2230">privacy-gateway</text>
+    <text x="459" y="520" font-size="15.5" fill="#5B6675">reversible PII redaction · stateless</text>
+    <text x="459" y="540" font-size="15.5" fill="#5B6675">fail-closed · multilingual NER</text>
+
+    <!-- meeting-app -->
+    <rect x="784" y="446" width="326" height="104" rx="12" fill="#FFFFFF" stroke="#E2E6EC" stroke-width="1.5"/>
+    <rect x="784" y="446" width="326" height="5" rx="2.5" fill="#3B4A6B"/>
+    <text x="806" y="492" font-size="22" font-weight="700" fill="#1A2230">meeting-app</text>
+    <text x="806" y="520" font-size="15.5" fill="#5B6675">copilot · live captions + speakers</text>
+    <text x="806" y="540" font-size="15.5" fill="#5B6675">redacted-at-rest · decision registers</text>
+  </g>
+
+  <!-- ===== footer ===== -->
+  <line x1="90" y1="596" x2="1110" y2="596" stroke="#E2E6EC" stroke-width="2"/>
+  <text x="92" y="634" font-size="17" fill="#5B6675">MIT · self-hosted · no cloud · wraps Whisper · pyannote · Kokoro · Presidio-class NER</text>
+  <text x="1108" y="634" font-size="17" font-weight="600" fill="#2F9B90" text-anchor="end">github.com/royabes/sealscribe</text>
+</svg>

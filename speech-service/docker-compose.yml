@@ -1,0 +1,41 @@
+# Run speech-service as a LAN network service (e.g. on a GPU host).
+#   cp .env.example .env   # set keys + SPEECH_*_ENDPOINT to your GPU host backends
+#   docker compose up -d --build
+#
+# Defaults to REAL mode with AUTH ON (this is a shared multi-app service). The
+# GPU host backends are reached via host.docker.internal (mapped to the host gateway),
+# so e.g. SPEECH_VLLM_ENDPOINT=http://host.docker.internal:8000 hits a vLLM on the
+# host. On Linux you can instead use `network_mode: host` and localhost endpoints.
+services:
+  speech-service:
+    build: .
+    image: speech-service:latest
+    container_name: speech-service
+    ports:
+      - "${SPEECH_HOST_PORT:-8080}:8080"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      SPEECH_DEV_STUB_MODE: "${SPEECH_DEV_STUB_MODE:-false}"
+      SPEECH_REQUIRE_AUTH: "${SPEECH_REQUIRE_AUTH:-true}"
+      SPEECH_API_KEYS: "${SPEECH_API_KEYS:-}"
+      SPEECH_ADMIN_API_KEY: "${SPEECH_ADMIN_API_KEY:-}"
+      SPEECH_VLLM_ENDPOINT: "${SPEECH_VLLM_ENDPOINT:-}"
+      SPEECH_WHISPERLIVE_ENDPOINT: "${SPEECH_WHISPERLIVE_ENDPOINT:-}"
+      SPEECH_PYANNOTE_HF_TOKEN: "${SPEECH_PYANNOTE_HF_TOKEN:-}"
+      SPEECH_TTS_ENDPOINT: "${SPEECH_TTS_ENDPOINT:-}"
+      SPEECH_RATE_LIMIT_PER_MINUTE: "${SPEECH_RATE_LIMIT_PER_MINUTE:-0}"
+      SPEECH_DAILY_QUOTA: "${SPEECH_DAILY_QUOTA:-0}"
+      SPEECH_MAX_UPLOAD_MB: "${SPEECH_MAX_UPLOAD_MB:-100}"
+      SPEECH_WORKERS: "${SPEECH_WORKERS:-1}"
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8080/readyz').status==200 else 1)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s

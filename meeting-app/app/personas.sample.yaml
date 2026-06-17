@@ -1,0 +1,34 @@
+# Specialized consultant personas, selected by topic keywords from the REDACTED transcript
+# window (never raw PII). The matched team's `system_suffix` focuses the facilitator's
+# attention. Adding/editing a team needs NO code change. `default` is used when nothing matches.
+# This is a generic SAMPLE — replace the teams/keywords with your own domain.
+default: consultant
+
+teams:
+  consultant:            # base facilitator — no keywords, fallback
+    keywords: []
+    system_suffix: ""
+
+  engineering:
+    keywords: [design, architecture, API, bug, deployment, latency, scalability, tech debt, incident]
+    system_suffix: >
+      This topic is ENGINEERING. Prioritise: scope vs deadline, technical risks and owners,
+      and any decision lacking a named owner or date. Flag unstated assumptions.
+
+  finance:
+    keywords: [budget, cost, forecast, variance, revenue, runway, contract, invoice, spend]
+    system_suffix: >
+      This topic is FINANCE. Prioritise: numbers actually stated (do the arithmetic), variance
+      vs plan, approval thresholds, and who signs off by when.
+
+  product:
+    keywords: [roadmap, customer, feature, launch, metric, churn, priority, requirement, scope]
+    system_suffix: >
+      This topic is PRODUCT. Prioritise: the user problem, the decision and its owner/date,
+      success metrics, and which requirements are still open questions.
+
+  risk:
+    keywords: [risk, compliance, security, privacy, incident, audit, legal, safety, regulatory]
+    system_suffix: >
+      This topic is RISK / COMPLIANCE. Prioritise: each risk's severity, owner, and dated
+      mitigation; overdue items; and give safety/compliance gaps outsized weight.

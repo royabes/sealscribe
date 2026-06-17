@@ -1,0 +1,119 @@
+# Model configuration for the speech platform.
+#
+# To switch the model used for a capability, change its `active:` to one of the
+# keys under `options:` (or PATCH /admin/models/{capability}).
+# Backend endpoints / secrets live in .env (SPEECH_*), never here.
+#
+# After switching a model that is served by a process-bound backend (e.g. vLLM),
+# restart that backend so it loads the new weights.
+
+transcription:
+  active: whisper-large-v3
+  options:
+    whisper-large-v3:
+      backend: vllm
+      model_id: openai/whisper-large-v3
+      languages: [tl, en, auto]
+      notes: "General multilingual Whisper; MIT. Served by vLLM."
+    whisper-large-v3-ct2:
+      backend: whisperx
+      model_id: ./models/whisper-large-v3-ct2
+      languages: [tl, en]
+      notes: "Whisper large-v3 (CTranslate2), served via WhisperX."
+    qwen3-asr:
+      backend: vllm
+      model_id: Qwen/Qwen3-ASR-1.7B
+      languages: [fil, en, auto]
+      streaming: true
+      notes: "Apache-2.0; offline + streaming."
+
+diarization:
+  # community-1 via pyannote.audio 4.0.4 (docker/Dockerfile.diarization).
+  # Validated on the GB10 (2026-06-16): the modern cu130 stack has native Blackwell
+  # sm_121 kernels (no spoof) and pyannote 4.x measured ~0.5GB peak VRAM (the feared
+  # #1963 9.5GB regression did NOT materialize here). The older 3.3.2 plan was a
+  # dependency dead-end on this stack (removed torchaudio backend API + hub<0.26).
+  active: pyannote-community-1
+  options:
+    pyannote-community-1:
+      backend: pyannote
+      model_id: pyannote/speaker-diarization-community-1
+      notes: "CC-BY-4.0; gated on HF. pyannote.audio 4.0.4; auto-detects speaker count, scores overlap, exclusive_speaker_diarization. Native GPU on cu130. ~0.5GB peak VRAM measured on the GB10."
+    pyannote-3.1:
+      backend: pyannote
+      model_id: pyannote/speaker-diarization-3.1
+      notes: "Under pyannote 4.x the 3.1 pipeline routes through community-1 (same gate). Kept for reference."
+    sortformer-streaming:
+      backend: nemo
+      model_id: nvidia/diar_streaming_sortformer_4spk-v2.1
+      notes: "Real-time, overlap-aware, <=4 speakers. WS /v1/realtime only. NeMo aarch64 build UNVALIDATED on GB10."
+
+realtime_diarization:
+  # LIVE speaker labels on WS /v1/realtime — separate from batch `diarization` so the
+  # high-accuracy pyannote post-pass stays the recorded-meeting default while the live
+  # path runs the STABLE streaming diarizer. The `centroid` backend pairs a per-session
+  # SpeakerBank (running-average centroids, cosine match) with the speaker embedding
+  # BUNDLED in the community-1 pipeline (already HF-accepted on a GPU host — no extra gate),
+  # so the same voice keeps one ID for the whole meeting instead of drifting per window.
+  active: centroid-community-1
+  options:
+    centroid-community-1:
+      backend: centroid
+      diar_pipeline: pyannote/speaker-diarization-community-1
+      sample_format: f32     # the live WS wire format (16 kHz mono float32, same bytes WhisperLive gets)
+      window_s: 2.0          # embed the trailing ~2s each chunk (2s is the sweet spot; 3-4s over-merges)
+      threshold: 0.4         # cosine >= this -> same speaker (else spawn a new one)
+      max_speakers: 20
+      notes: "Stable streaming diarization. Reuses community-1's bundled speaker embedding (256-dim). Tuned on the box over a CONTINUOUS A,B,A,B,A stream: within-speaker 2s-window cosine varies down to ~0.47 (phonetic content + transition blends) while between-speaker stays ~0.06, so threshold 0.4 gives a clean 2-id separation (A and B each >=90% one stable id) without spawning phantoms. window_s>2 collapses both voices into one centroid. Calibrated on 2 voices; the post-stop pyannote batch pass remains the authoritative attribution. Degrades to captions-only if pyannote/torch unavailable."
+    off:
+      backend: pyannote      # a non-streaming backend -> make_live_diarizer returns None (captions only)
+      notes: "Disable live speaker labels; do diarization in a post-pass via /v1/diarize."
+    sortformer-streaming:
+      backend: nemo
+      model_id: nvidia/diar_streaming_sortformer_4spk-v2.1
+      notes: "Real-time, overlap-aware, <=4 speakers. NeMo aarch64 build UNVALIDATED on GB10."
+
+realtime_transcription:
+  active: whisperlive
+  options:
+    whisperlive:
+      backend: whisperlive
+      model_id: small        # small (not large-v3) — the GPU host is memory-tight; good for live captions
+      # Anti-hallucination tuning (forwarded in the WhisperLive handshake). Whisper invents short
+      # stock phrases ('Bye.', 'Thank you', 'Hi.') on near-silence; these suppress it at the source:
+      no_speech_thresh: 0.3        # discard segments with no_speech_prob > this (default 0.45 -> stricter)
+      clip_audio: true             # transcribe only VAD speech regions, not the silent padding
+      vad_parameters:              # tighten Silero VAD (faster-whisper VadOptions)
+        threshold: 0.6             # higher speech-probability bar (default 0.5)
+        min_silence_duration_ms: 700
+      notes: "Streaming STT via a WhisperLive WS server (docker/Dockerfile.whisperlive); set SPEECH_WHISPERLIVE_ENDPOINT. no_speech_thresh/clip_audio/vad_parameters suppress silence-hallucination."
+    qwen3-asr-realtime:
+      backend: vllm
+      model_id: Qwen/Qwen3-ASR-1.7B
+      streaming: true
+
+summarization:
+  active: local-llm
+  options:
+    local-llm:
+      backend: vllm
+      model_id: Qwen/Qwen3-8B-Instruct
+      notes: "Meeting minutes / action items. Any vLLM-served LLM."
+
+tts:
+  # First-class module. Stub by default; switch active to a real engine once one
+  # is serving (set the matching SPEECH_TTS_ENDPOINT / install the engine).
+  active: stub
+  options:
+    stub:
+      backend: stub
+      model_id: ""
+      notes: "Flagged stub audio (silence WAV) so the contract works without a TTS engine."
+    orpheus:
+      backend: vllm
+      model_id: canopylabs/orpheus-3b-0.1-ft
+      notes: "Orpheus TTS via vLLM (OpenAI-compatible /v1/audio/speech); set SPEECH_TTS_ENDPOINT. Supports emotion/expression tags + voice cloning."
+    kokoro:
+      backend: kokoro
+      model_id: hexgrad/Kokoro-82M
+      notes: "Kokoro — lightweight local TTS engine; install on the GPU host."

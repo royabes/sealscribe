@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meetings</title>
+<style>
+  :root{
+    --bg:#0b0c10; --panel:#15171e; --panel2:#1c1f29; --line:#2a2e3a;
+    --text:#e7e9ee; --muted:#9aa3b2; --accent:#6c8cff; --accent2:#3ddc97;
+    --danger:#ff6b6b; --radius:14px; --shadow:0 8px 30px rgba(0,0,0,.35);
+    --sp0:#6c8cff;--sp1:#3ddc97;--sp2:#ffb454;--sp3:#ff7eb6;--sp4:#9b8cff;--sp5:#54c7ec;--sp6:#f5d76e;--sp7:#ff8a65;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:linear-gradient(180deg,#0b0c10,#0e0f15);color:var(--text);
+    font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Inter,sans-serif;}
+  a{color:var(--accent)}
+  header{display:flex;align-items:center;gap:12px;padding:16px 24px;border-bottom:1px solid var(--line);
+    position:sticky;top:0;background:rgba(11,12,16,.85);backdrop-filter:blur(8px);z-index:5}
+  header .logo{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--accent),var(--accent2));
+    display:grid;place-items:center;font-weight:800;color:#0b0c10}
+  header h1{font-size:17px;margin:0;font-weight:650;letter-spacing:.2px}
+  header .sub{color:var(--muted);font-size:13px}
+  .wrap{max-width:1180px;margin:0 auto;padding:24px}
+  .grid{display:grid;grid-template-columns:320px 1fr;gap:24px;align-items:start}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .card .hd{padding:14px 18px;border-bottom:1px solid var(--line);font-weight:600;display:flex;justify-content:space-between;align-items:center}
+  .card .bd{padding:18px}
+  /* upload */
+  .drop{border:1.5px dashed var(--line);border-radius:12px;padding:26px 16px;text-align:center;color:var(--muted);
+    cursor:pointer;transition:.15s;background:var(--panel2)}
+  .drop.drag{border-color:var(--accent);color:var(--text);background:#1a2030}
+  .drop b{color:var(--text)}
+  .field{margin-top:14px}
+  .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.4px}
+  input[type=text],input[type=number]{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--text);
+    border-radius:10px;padding:10px 12px;font:inherit;outline:none}
+  input:focus{border-color:var(--accent)}
+  .row{display:flex;gap:10px}
+  .btn{appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--text);
+    border-radius:10px;padding:10px 14px;font:inherit;font-weight:600;cursor:pointer;transition:.15s}
+  .btn:hover{border-color:var(--accent)}
+  .btn.primary{background:linear-gradient(135deg,var(--accent),#5b79ef);border-color:transparent;color:#0b0c10}
+  .btn.primary:disabled{opacity:.5;cursor:not-allowed}
+  .btn.sm{padding:6px 10px;font-size:13px}
+  .toggles{margin-top:16px;display:flex;flex-direction:column;gap:10px}
+  .tg{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px}
+  .tg input{accent-color:var(--accent)}
+  .tag{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);
+    border:1px solid var(--line);border-radius:999px;padding:2px 8px}
+  /* meetings list */
+  .mlist{display:flex;flex-direction:column;gap:8px;max-height:340px;overflow:auto}
+  .mitem{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);cursor:pointer;transition:.15s}
+  .mitem:hover{border-color:var(--accent)}
+  .mitem .t{font-weight:600}.mitem .m{font-size:12px;color:var(--muted)}
+  /* results */
+  .meta{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 0}
+  .badge{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 10px;background:var(--panel2)}
+  .badge.ok{color:var(--accent2);border-color:#1f3a30}
+  .badge.warn{color:#ffb454;border-color:#3a3322}
+  .badge.stub{color:#ff8a65;border-color:#3a2a22}
+  .panes{display:grid;grid-template-columns:1.3fr 1fr;gap:18px}
+  audio{width:100%;margin:0 0 12px;filter:saturate(.8)}
+  .turns{display:flex;flex-direction:column;gap:4px;max-height:60vh;overflow:auto;padding-right:6px}
+  .turn{display:grid;grid-template-columns:84px 1fr;gap:10px;padding:8px;border-radius:10px;cursor:pointer;transition:.1s}
+  .turn:hover{background:var(--panel2)}
+  .turn.active{background:#1a2030}
+  .turn .who{font-size:12px;font-weight:700;display:flex;flex-direction:column;gap:2px}
+  .turn .who .ts{font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums}
+  .turn .tx{font-size:14.5px}
+  .legend{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .chip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:999px;padding:4px 10px;cursor:text}
+  .chip .dot{width:9px;height:9px;border-radius:50%}
+  .chip input{width:90px;background:transparent;border:none;color:var(--text);font:inherit;font-weight:600;outline:none;padding:0}
+  .minutes h1,.minutes h2,.minutes h3{font-size:14px;margin:14px 0 6px;color:var(--text)}
+  .minutes h1:first-child,.minutes h2:first-child{margin-top:0}
+  .minutes ul{margin:6px 0;padding-left:18px}.minutes li{margin:3px 0}
+  .minutes p{margin:6px 0;color:var(--text)}
+  .ai{list-style:none;padding:0;margin:8px 0 0}
+  .ai li{display:flex;gap:9px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:10px;margin-bottom:7px;background:var(--panel2)}
+  .ai li::before{content:"";width:8px;height:8px;border-radius:2px;border:2px solid var(--accent);margin-top:6px;flex:none}
+  .empty{color:var(--muted);text-align:center;padding:40px 10px}
+  .spin{width:34px;height:34px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:r 1s linear infinite;margin:24px auto}
+  @keyframes r{to{transform:rotate(360deg)}}
+  .lcaret{display:inline-block;color:var(--accent);font-weight:700;animation:blink 1.1s step-start infinite}
+  @keyframes blink{50%{opacity:0}}
+  .btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .live-cockpit{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;margin-top:14px}
+  .lc-left{flex:1 1 440px;min-width:0}
+  .lc-right{flex:1 1 320px;min-width:0;display:none}    /* shown only when the consultant is enabled */
+  .lc-right.on{display:block}
+  .lc-right>div{margin-top:0!important;margin-bottom:16px}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+  .err{color:var(--danger);border:1px solid #3a2222;background:#211417;border-radius:10px;padding:12px 14px}
+  .hidden{display:none}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}.panes{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">M</div>
+  <div><h1>Meetings</h1><div class="sub">upload a recording → diarized transcript + minutes</div></div>
+  <nav style="margin-left:auto;display:flex;gap:8px">
+    <button class="btn sm" id="navMeetings">Meetings</button>
+    <button class="btn sm" id="navLive">● Live</button>
+    <button class="btn sm" id="navPeople">Accountability</button>
+    <button class="btn sm" id="navDict">Dictionary</button>
+  </nav>
+  <div id="platform" class="sub" style="margin-left:12px"></div>
+</header>
+
+<div class="wrap">
+  <div class="grid" id="meetingsView">
+    <!-- left column -->
+    <div style="display:flex;flex-direction:column;gap:24px">
+      <div class="card">
+        <div class="hd">New meeting</div>
+        <div class="bd">
+          <div class="drop" id="drop">
+            <div id="dropText"><b>Drop audio here</b><br>or click to choose a file</div>
+          </div>
+          <input type="file" id="file" accept="audio/*,.wav,.mp3,.m4a,.flac" class="hidden">
+          <div class="field"><label>Title</label><input type="text" id="title" placeholder="Weekly sync"></div>
+          <div class="field"><label>Speakers (optional hint)</label><input type="number" id="speakers" min="1" max="20" placeholder="auto-detect"></div>
+          <div class="row" style="margin-top:16px">
+            <button class="btn primary" id="go" style="flex:1" disabled>Transcribe</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="hd">Meetings <button class="btn sm" id="refresh">Refresh</button></div>
+        <div class="bd">
+          <input type="text" id="searchBox" placeholder="🔎 Search meetings (decisions, risks, transcript)…" style="margin-bottom:10px">
+          <div class="mlist" id="mlist"><div class="empty">No meetings yet</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- right column -->
+    <div class="card">
+      <div class="hd"><span id="rTitle">Transcript &amp; minutes</span>
+        <span><button class="btn sm" id="redact" disabled title="Replace PII with placeholders (via privacy-gateway)">Redact PII</button>
+        <button class="btn sm" id="copy" disabled>Copy</button>
+        <button class="btn sm" id="export" disabled>Export .md</button></span></div>
+      <div class="bd" id="result">
+        <div class="empty">Upload a recording to see the diarized transcript and minutes.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- dictionary view -->
+  <div class="card hidden" id="dictView">
+    <div class="hd"><span>Redaction dictionary</span>
+      <span class="sub" style="font-weight:400">companies, projects &amp; custom terms → redacted as &lt;TYPE_N&gt;</span></div>
+    <div class="bd">
+      <div class="row" style="gap:10px;margin-bottom:8px;align-items:flex-end;flex-wrap:wrap">
+        <div style="flex:2;min-width:150px"><label style="font-size:12px;color:var(--muted)">Term</label>
+          <input type="text" id="dTerm" placeholder="Initech Corporation"></div>
+        <div style="min-width:130px"><label style="font-size:12px;color:var(--muted)">Type</label>
+          <select id="dType" style="width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px;font:inherit">
+            <option>COMPANY</option><option>PROJECT</option><option>PERSON</option><option>LOCATION</option><option>CUSTOM</option></select></div>
+        <div style="flex:2;min-width:150px"><label style="font-size:12px;color:var(--muted)">Aliases (comma-separated)</label>
+          <input type="text" id="dAliases" placeholder="Initech, Initech Inc"></div>
+        <button class="btn primary" id="dAdd">Add</button>
+      </div>
+      <div id="dLint" class="sub" style="color:#ffb454;min-height:18px;margin-bottom:8px"></div>
+      <div id="dTable" class="mlist" style="max-height:62vh"></div>
+    </div>
+  </div>
+
+  <!-- accountability: open actions + people (knowledge graph) -->
+  <div class="card hidden" id="peopleView">
+    <div class="hd"><span>Accountability</span>
+      <span class="sub" style="font-weight:400">open actions · decisions · risks · who owns what — across all meetings</span></div>
+    <div class="bd">
+      <h3 style="margin:0 0 8px">Open action items</h3>
+      <div id="openActions"><div class="empty">No open actions yet.</div></div>
+      <h3 style="margin:18px 0 8px">Decisions <span class="sub" style="font-weight:400">— every decision, with lineage</span></h3>
+      <div id="decisionsReg"><div class="empty">No decisions yet.</div></div>
+      <h3 style="margin:18px 0 8px">Risks</h3>
+      <div id="risksReg"><div class="empty">No risks yet.</div></div>
+      <h3 style="margin:18px 0 8px">People</h3>
+      <div id="peopleChips" class="legend"><div class="sub">No people yet.</div></div>
+      <div id="personDetail" style="margin-top:10px"></div>
+    </div>
+  </div>
+
+  <!-- live (real-time) meeting view -->
+  <div class="card hidden" id="liveView">
+    <div class="hd"><span>Live meeting</span>
+      <span class="sub" style="font-weight:400">real-time captions + live speaker labels · diarized + redacted minutes on stop</span></div>
+    <div class="bd">
+      <div class="row" style="gap:12px;align-items:center;margin-bottom:14px;flex-wrap:wrap">
+        <button class="btn primary" id="liveStart">● Start live meeting</button>
+        <button class="btn" id="liveStop" disabled>Stop &amp; process</button>
+        <input type="text" id="liveTitle" placeholder="Meeting title" style="flex:1;min-width:160px">
+        <span id="liveStatus" class="badge"></span>
+        <span id="liveSpeaker" class="badge hidden" title="who the live diarizer hears speaking now"></span>
+        <span id="liveTimer" class="badge hidden" title="recording time" style="font-variant-numeric:tabular-nums">00:00</span>
+      </div>
+      <!-- live mic monitor: waveform + level meter so you can SEE the mic is being heard -->
+      <div id="liveMonitor" class="hidden" style="display:flex;gap:12px;align-items:center;margin-bottom:14px">
+        <canvas id="liveWave" width="640" height="56" style="flex:1;height:56px;background:var(--panel2);border:1px solid var(--line);border-radius:10px"></canvas>
+        <div title="input level" style="width:120px;height:14px;background:var(--panel2);border:1px solid var(--line);border-radius:7px;overflow:hidden">
+          <div id="liveLevelBar" style="height:100%;width:0%;background:#16a34a;transition:width .06s linear"></div>
+        </div>
+      </div>
+      <!-- live cockpit: transcript on the left, the AI assistants on the right (above the fold) -->
+      <div class="live-cockpit">
+       <div class="lc-left">
+      <div id="liveTranscript" role="log" aria-live="polite" aria-label="Live transcript" style="background:var(--panel2);border:1px solid var(--line);border-radius:12px;min-height:220px;max-height:62vh;overflow:auto;padding:16px;line-height:1.8;font-size:15px">
+        <div class="empty">Press “Start”, allow microphone access, and speak — live captions appear here. Press “Stop &amp; process” to diarize + summarize + redact the recording.</div>
+      </div>
+       </div>
+       <aside class="lc-right" id="lcRight" aria-label="Meeting assistants">
+
+      <!-- the Facilitator consultant pane (hidden unless /ai/consult/config says enabled) -->
+      <div id="consultPane" class="hidden" style="margin-top:16px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);padding:16px">
+        <div class="row" style="gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+          <strong style="font-size:14px">Facilitator <span class="sub" style="font-weight:400">· meeting consultant</span></strong>
+          <span style="flex:1"></span>
+          <label class="sub" style="display:flex;gap:6px;align-items:center" title="Auto-suggest as the meeting flows (off by default; rate-limited).">
+            <input type="checkbox" id="consultProactive"> proactive
+          </label>
+          <label class="sub" style="display:flex;gap:6px;align-items:center" title="Speak the suggestion aloud (Kokoro). Off = no TTS.">
+            <input type="checkbox" id="consultVoice"> voice
+          </label>
+        </div>
+        <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+          <input type="text" id="consultNudge" aria-label="Optional focus for the consultant" placeholder="Optional focus (e.g. “budget” / “safety”)" style="flex:1;min-width:160px">
+          <button class="btn primary sm" id="consultAsk">Ask consultant</button>
+        </div>
+        <div id="teamRoster" class="sub" style="margin-bottom:10px"></div>
+        <div id="consultOut"><div class="empty">Ask the Facilitator to surface decisions missing an owner/date and the still-unanswered critical questions for the current topic. PII is redacted before it leaves the box.</div></div>
+      </div>
+
+      <!-- Advisor private coach — only YOU see this (never broadcast to the room) -->
+      <div id="advisorPane" class="hidden" style="margin-top:16px;border:1px solid #3a3322;border-radius:12px;background:#1a1710;padding:16px">
+        <div class="row" style="gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+          <strong style="font-size:14px">🔒 Advisor <span class="sub" style="font-weight:400">· private — only you</span></strong>
+          <span style="flex:1"></span>
+          <button class="btn sm" id="advisePopout" title="Open in a separate window so private coaching never enters a screen-share of this tab">⧉ pop out</button>
+          <button class="btn primary sm" id="adviseAsk">Coach me</button>
+        </div>
+        <div id="adviseOut"><div class="empty">Private coaching on what to ask, what to raise, and when to push back — visible only to you, never the room.</div></div>
+        <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px">
+          <input type="text" id="rewriteIn" placeholder="Type a line to rephrase…" style="flex:1;min-width:160px">
+          <button class="btn sm" id="rwSoften">Soften</button>
+          <button class="btn sm" id="rwFirm">Firm up</button>
+          <button class="btn sm" id="rwQuestion">As a question</button>
+        </div>
+        <div id="rewriteOut" class="sub" style="margin-top:8px;min-height:18px"></div>
+      </div>
+       </aside>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="proactive.js"></script>
+<script>
+const SP=["--sp0","--sp1","--sp2","--sp3","--sp4","--sp5","--sp6","--sp7"];
+let state={meeting:null, meetingRestored:null, meetingRedacted:null, redactedView:false, names:{}, audioURL:null, order:[]};
+
+const $=s=>document.querySelector(s);
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v);
+const esc=s=>(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt=t=>{t=Math.max(0,t|0);return (t/60|0)+":"+String(t%60).padStart(2,"0")};
+function speakerColor(label){
+  let i=state.order.indexOf(label); if(i<0){i=state.order.length;state.order.push(label)}
+  return css(SP[i%SP.length]).trim();
+}
+const nameOf=l=>state.names[l]||l;
+
+function bindItems(){ $("#mlist").querySelectorAll(".mitem").forEach(n=>n.onclick=()=>openMeeting(n.dataset.id)); }
+async function loadList(){
+  try{
+    const r=await fetch("/meetings"); const data=await r.json();   // store returns newest-first
+    const el=$("#mlist");
+    if(!data.length){el.innerHTML='<div class="empty">No meetings yet</div>';return}
+    el.innerHTML=data.map(m=>
+      `<div class="mitem" data-id="${m.id}"><div class="t">${esc(m.title||"Untitled")}</div>
+       <div class="m">${m.num_speakers} speaker${m.num_speakers===1?"":"s"} · ${(m.lines||[]).length} turns${m.stub?" · stub":""}</div></div>`).join("");
+    bindItems();
+  }catch(e){/* platform not running */}
+}
+let _searchT=null;
+function onSearchInput(){
+  clearTimeout(_searchT);
+  const q=$("#searchBox").value.trim();
+  _searchT=setTimeout(()=> q ? searchMeetings(q) : loadList(), 200);   // debounced; empty → recent
+}
+async function searchMeetings(q){
+  try{
+    const r=await fetch("/search?q="+encodeURIComponent(q)); const res=await r.json();
+    const el=$("#mlist");
+    if(!res.length){el.innerHTML='<div class="empty">No matches</div>';return}
+    el.innerHTML=res.map(x=>{
+      const snip=esc((x.snippet||"").replace(/\s+/g," ")).replace(/\[/g,"<b>").replace(/\]/g,"</b>");
+      return `<div class="mitem" data-id="${x.meeting_id}"><div class="t">${esc(x.title||"Untitled")}</div><div class="m">${snip}</div></div>`;
+    }).join("");
+    bindItems();
+  }catch(e){/* ignore */}
+}
+async function openMeeting(id){
+  const r=await fetch("/meetings/"+id); if(!r.ok)return; render(await r.json(), null);
+}
+
+function mdToHtml(md){
+  const lines=(md||"").split("\n"); let html="",inUl=false;
+  const ib=s=>esc(s).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/\*(.+?)\*/g,"<i>$1</i>");
+  for(let raw of lines){
+    const l=raw.trim();
+    const h=l.match(/^(#{1,4})\s+(.*)/);
+    const li=l.match(/^[-*•]\s+(.*)/);
+    if(h){if(inUl){html+="</ul>";inUl=false} html+=`<h3>${ib(h[2])}</h3>`;}
+    else if(li){if(!inUl){html+="<ul>";inUl=true} html+=`<li>${ib(li[1])}</li>`;}
+    else{if(inUl){html+="</ul>";inUl=false} if(l)html+=`<p>${ib(l)}</p>`;}
+  }
+  if(inUl)html+="</ul>"; return html;
+}
+
+// Decision lineage: delegated so it works in the meeting view AND the Decisions register.
+// Clicking "↳ history" toggles an inline chain (newest ← … ← earliest) from /decisions/{id}/lineage.
+document.addEventListener("click", async e=>{
+  const t=e.target.closest("[data-lineage]"); if(!t) return;
+  e.preventDefault();
+  let box=t.parentElement.querySelector(".lineage-out");
+  if(box){ box.remove(); return; }                 // toggle off
+  box=document.createElement("div"); box.className="lineage-out sub"; box.style.cssText="margin-top:6px;padding-left:6px;border-left:2px solid var(--line)";
+  box.textContent="loading…"; t.parentElement.appendChild(box);
+  try{
+    const chain=await (await fetch("/decisions/"+encodeURIComponent(t.dataset.lineage)+"/lineage")).json();
+    box.innerHTML = (chain&&chain.length>1)
+      ? "History: "+chain.map(c=>esc(c.text)).join(' <span style="opacity:.6">←</span> ')
+      : "No prior version recorded.";
+  }catch(err){ box.textContent="lineage unavailable"; }
+});
+
+// Owner + due badges; flag the gaps (the "no decision without a named owner + date" rule).
+function ownerDue(r){
+  const owner = r.owner ? `<span class="badge ok">${esc(r.owner)}</span>`
+                        : `<span class="badge warn" title="no named owner">⚠ no owner</span>`;
+  const due = r.due ? `<span class="badge">${esc(r.due)}</span>`
+                    : `<span class="badge warn" title="no due date">⚠ no date</span>`;
+  return owner+due;
+}
+function recordsHtml(m){
+  const decs=m.decisions||[], risks=m.risks||[]; let html="";
+  if(decs.length){
+    html+=`<h3 style="margin-top:16px">Decisions</h3><ul class="ai">`+decs.map(d=>{
+      const st=d.status?`<span class="badge">${esc(d.status)}</span>`:"";
+      const lin=d.supersedes?` <span class="badge" style="cursor:pointer" data-lineage="${esc(d.id)}" title="show what this decision replaced">↳ history</span>`:"";
+      return `<li><div><div>${esc(d.text)}</div><div class="meta" style="margin-top:6px">${ownerDue(d)}${st}${lin}</div></div></li>`;
+    }).join("")+`</ul>`;
+  }
+  if(risks.length){
+    const sevCls={high:"stub",medium:"warn",low:"ok"};
+    html+=`<h3 style="margin-top:16px">Risks</h3><ul class="ai">`+risks.map(r=>{
+      const sev=r.severity?`<span class="badge ${sevCls[r.severity]||""}">${esc(r.severity)}</span>`:"";
+      const own=r.owner?`<span class="badge ok">${esc(r.owner)}</span>`:"";
+      const mit=r.mitigation?` — <span class="sub">${esc(r.mitigation)}</span>`:"";
+      return `<li><div><div>${esc(r.text)}${mit}</div><div class="meta" style="margin-top:6px">${sev}${own}</div></div></li>`;
+    }).join("")+`</ul>`;
+  }
+  return html;
+}
+
+function render(m, audioURL, redactedView){
+  state.meeting=m; state.names={}; state.order=[];
+  if(!redactedView){ state.meetingRestored=m; state.meetingRedacted=null; }  // a fresh meeting resets the toggle
+  state.redactedView=!!redactedView;
+  if(audioURL!==null){state.audioURL=audioURL}
+  m.lines.forEach(l=>speakerColor(l.speaker));         // assign colors in order of appearance
+  $("#rTitle").textContent=m.title||"Meeting";
+  $("#copy").disabled=$("#export").disabled=$("#redact").disabled=false;
+  $("#redact").textContent=state.redactedView?"Show original":"Redact PII";
+  $("#redact").classList.toggle("primary", state.redactedView);
+
+  const badges=[`<span class="badge">${m.num_speakers} speaker${m.num_speakers===1?"":"s"}</span>`,
+    `<span class="badge">${m.lines.length} turns</span>`,
+    m.diarization_available?`<span class="badge ok">diarized</span>`:`<span class="badge warn">no diarization</span>`,
+    m.stub?`<span class="badge stub">stub data</span>`:`<span class="badge ok">live</span>`,
+    (m.redaction&&m.redaction.applied)?`<span class="badge ok" title="${m.redaction.entity_count} PII item(s) replaced with placeholders before anything was written to disk (redacted-at-rest)">● ${m.redaction.entity_count} PII redacted at rest</span>`:"",
+    (m.redaction&&m.redaction.unverified)?`<span class="badge warn" title="${m.redaction.residual_count} capitalized name-like phrase(s) survived redaction (the ~10% NER miss) — review; this meeting may hold un-redacted names at rest">⚠ redaction unverified (${m.redaction.residual_count})</span>`:"",
+    state.redactedView?`<span class="badge ok" title="every field shown with PII replaced by placeholders (the stored, redacted-at-rest form)">● redacted view — all fields</span>`:""];
+
+  const legend=state.order.map(l=>`<span class="chip" data-sp="${l}">
+      <span class="dot" style="background:${speakerColor(l)}"></span>
+      <input value="${esc(nameOf(l))}" data-sp="${l}" spellcheck="false"></span>`).join("");
+
+  const audio = state.audioURL?`<audio id="aud" controls src="${state.audioURL}"></audio>`:"";
+  const lineText=i=>m.lines[i].text;   // m is already the redacted-or-restored view
+  const turns = m.lines.map((l,i)=>`<div class="turn" data-i="${i}" data-start="${l.start}">
+      <div class="who" style="color:${speakerColor(l.speaker)}"><span class="nm" data-sp="${l.speaker}">${esc(nameOf(l.speaker))}</span>
+      <span class="ts">${fmt(l.start)}</span></div><div class="tx">${esc(lineText(i))}</div></div>`).join("");
+
+  const summaryText=m.minutes.summary;
+  const ai=(m.minutes.action_items||[]);
+  $("#result").innerHTML=`
+    <div class="meta">${badges.join("")}</div>
+    <div class="panes" style="margin-top:14px">
+      <div>${audio}<div class="legend">${legend}</div><div class="turns" id="turns">${turns}</div></div>
+      <div><div class="minutes">${mdToHtml(summaryText)}</div>
+        ${ai.length?`<h3 style="margin-top:16px">Action items</h3><ul class="ai">${ai.map(a=>`<li>${esc(a)}</li>`).join("")}</ul>`:""}
+        ${recordsHtml(m)}
+      </div>
+    </div>`;
+
+  // interactions
+  const aud=$("#aud");
+  $("#turns").querySelectorAll(".turn").forEach(t=>t.onclick=()=>{
+    if(aud){aud.currentTime=parseFloat(t.dataset.start);aud.play()}
+  });
+  if(aud)aud.ontimeupdate=()=>{
+    const ts=[...$("#turns").querySelectorAll(".turn")];
+    let cur=-1; ts.forEach((t,i)=>{if(parseFloat(t.dataset.start)<=aud.currentTime)cur=i});
+    ts.forEach((t,i)=>t.classList.toggle("active",i===cur));
+  };
+  document.querySelectorAll(".chip input").forEach(inp=>{
+    inp.oninput=()=>{const sp=inp.dataset.sp; state.names[sp]=inp.value;
+      document.querySelectorAll(`.nm[data-sp="${sp}"]`).forEach(n=>n.textContent=inp.value||sp)};
+  });
+}
+
+function toMarkdown(){
+  const m=state.meeting; if(!m)return "";   // m is the current (redacted or restored) view
+  const ai=(m.minutes.action_items||[]);
+  let out=`# ${m.title||"Meeting"}${state.redactedView?" (redacted)":""}\n\n*${m.num_speakers} speakers · ${m.lines.length} turns${m.diarization_available?"":" · diarization unavailable"}*\n\n## Transcript\n`;
+  m.lines.forEach(l=>out+=`**${nameOf(l.speaker)}** [${fmt(l.start)}] ${l.text}\n`);
+  out+=`\n## Minutes\n${m.minutes.summary||""}\n`;
+  if(ai.length){out+=`\n## Action items\n`+ai.map(a=>`- ${a}`).join("\n")+"\n"}
+  return out;
+}
+
+// upload flow
+let chosen=null;
+const drop=$("#drop"),file=$("#file");
+drop.onclick=()=>file.click();
+file.onchange=()=>setFile(file.files[0]);
+["dragover","dragenter"].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add("drag")}));
+["dragleave","drop"].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove("drag")}));
+drop.addEventListener("drop",ev=>{if(ev.dataTransfer.files[0])setFile(ev.dataTransfer.files[0])});
+function setFile(f){if(!f)return;chosen=f;$("#dropText").innerHTML=`<b>${esc(f.name)}</b><br>${(f.size/1e6).toFixed(1)} MB · ready`;$("#go").disabled=false;
+  if(!$("#title").value)$("#title").value=f.name.replace(/\.[^.]+$/,"");}
+
+$("#go").onclick=async()=>{
+  if(!chosen)return;
+  const fd=new FormData(); fd.append("file",chosen);
+  if($("#title").value)fd.append("title",$("#title").value);
+  if($("#speakers").value)fd.append("num_speakers",$("#speakers").value);
+  $("#go").disabled=true; $("#result").innerHTML='<div class="spin"></div><div class="empty">Transcribing & diarizing…</div>';
+  const url=URL.createObjectURL(chosen);
+  try{
+    const r=await fetch("/meetings",{method:"POST",body:fd});
+    if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(e.detail||("HTTP "+r.status))}
+    render(await r.json(), url); loadList();
+  }catch(err){
+    $("#result").innerHTML=`<div class="err"><b>Couldn't process the meeting.</b><br>${esc(err.message)}<br>
+      <span style="color:var(--muted)">Is meeting-app pointed at a running speech-service? (MEETING_PLATFORM_BASE_URL)</span></div>`;
+  }finally{$("#go").disabled=false}
+};
+
+$("#export").onclick=()=>{
+  const blob=new Blob([toMarkdown()],{type:"text/markdown"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download=((state.meeting.title||"meeting").replace(/[^\w-]+/g,"_"))+".md";a.click();
+};
+$("#copy").onclick=async()=>{await navigator.clipboard.writeText(toMarkdown());
+  $("#copy").textContent="Copied";setTimeout(()=>$("#copy").textContent="Copy",1200)};
+$("#refresh").onclick=loadList;
+$("#searchBox").oninput=onSearchInput;
+
+// --- "Redact PII" view: the stored, fully-redacted form (every field) via ?redacted=1 ---
+$("#redact").onclick=async()=>{
+  if(state.redactedView){ render(state.meetingRestored, null, false); return; }
+  const b=$("#redact"); b.textContent="Redacting…"; b.disabled=true;
+  try{
+    if(!state.meetingRedacted){
+      const r=await fetch("/meetings/"+state.meetingRestored.id+"?redacted=1");
+      if(!r.ok) throw new Error("HTTP "+r.status);
+      state.meetingRedacted=await r.json();
+    }
+    render(state.meetingRedacted, null, true);
+  }catch(e){ b.disabled=false; b.textContent="Redact PII"; alert("Couldn't load the redacted view: "+e.message); }
+};
+
+// --- dictionary ---
+const COMMON=new Set("the team project meeting update review status plan next item company".split(" "));
+function showView(which){
+  $("#meetingsView").classList.toggle("hidden", which!=="meetings");
+  $("#dictView").classList.toggle("hidden", which!=="dict");
+  $("#liveView").classList.toggle("hidden", which!=="live");
+  $("#peopleView").classList.toggle("hidden", which!=="people");
+  const nav={meetings:"navMeetings",dict:"navDict",live:"navLive",people:"navPeople"};
+  for(const k in nav){ const b=$("#"+nav[k]); if(b){ b.classList.toggle("active", k===which); b.setAttribute("aria-current", k===which?"page":"false"); } }
+  if(which==="dict")loadDict();
+  if(which==="people")loadAccountability();
+}
+$("#navMeetings").onclick=()=>showView("meetings");
+$("#navDict").onclick=()=>showView("dict");
+$("#navLive").onclick=()=>showView("live");
+$("#navPeople").onclick=()=>showView("people");
+
+// --- accountability: open actions + people (knowledge graph) ---
+async function loadAccountability(){
+  $("#personDetail").innerHTML="";
+  try{
+    const acts=await (await fetch("/actions")).json();
+    $("#openActions").innerHTML = acts.length ? `<ul class="ai">`+acts.map(a=>{
+      const owner=a.owner?`<span class="badge ok">${esc(a.owner)}</span>`:`<span class="badge warn">⚠ no owner</span>`;
+      const due=a.due?`<span class="badge">${esc(a.due)}</span>`:`<span class="badge warn">⚠ no date</span>`;
+      return `<li><div><div>${esc(a.text)}</div><div class="meta" style="margin-top:6px">${owner}${due}<span class="badge" style="cursor:pointer" data-mtg="${a.meeting_id}">open meeting →</span></div></div></li>`;
+    }).join("")+`</ul>` : '<div class="empty">No open actions yet.</div>';
+    $("#openActions").querySelectorAll("[data-mtg]").forEach(n=>n.onclick=()=>{showView("meetings");openMeeting(n.dataset.mtg);});
+  }catch(e){}
+  // Decisions register (every decision across meetings, with lineage)
+  try{
+    const decs=await (await fetch("/decisions")).json();
+    $("#decisionsReg").innerHTML = decs.length ? `<ul class="ai">`+decs.map(d=>{
+      const st=d.status?`<span class="badge">${esc(d.status)}</span>`:"";
+      const lin=d.supersedes?` <span class="badge" style="cursor:pointer" data-lineage="${esc(d.id)}" title="show what this decision replaced">↳ history</span>`:"";
+      const mtg=`<span class="badge" style="cursor:pointer" data-mtg="${d.meeting_id}">open meeting →</span>`;
+      return `<li><div><div>◆ ${esc(d.text)}</div><div class="meta" style="margin-top:6px">${ownerDue(d)}${st}${lin}${mtg}</div></div></li>`;
+    }).join("")+`</ul>` : '<div class="empty">No decisions yet.</div>';
+    $("#decisionsReg").querySelectorAll("[data-mtg]").forEach(n=>n.onclick=()=>{showView("meetings");openMeeting(n.dataset.mtg);});
+  }catch(e){}
+  // Risk register (every risk across meetings)
+  try{
+    const risks=await (await fetch("/risks")).json();
+    const sevCls={high:"stub",medium:"warn",low:"ok"};
+    $("#risksReg").innerHTML = risks.length ? `<ul class="ai">`+risks.map(r=>{
+      const sev=r.severity?`<span class="badge ${sevCls[r.severity]||""}">${esc(r.severity)}</span>`:"";
+      const own=r.owner?`<span class="badge ok">${esc(r.owner)}</span>`:"";
+      const mit=r.mitigation?` — <span class="sub">${esc(r.mitigation)}</span>`:"";
+      const mtg=`<span class="badge" style="cursor:pointer" data-mtg="${r.meeting_id}">open meeting →</span>`;
+      return `<li><div><div>⚑ ${esc(r.text)}${mit}</div><div class="meta" style="margin-top:6px">${sev}${own}${mtg}</div></div></li>`;
+    }).join("")+`</ul>` : '<div class="empty">No risks yet.</div>';
+    $("#risksReg").querySelectorAll("[data-mtg]").forEach(n=>n.onclick=()=>{showView("meetings");openMeeting(n.dataset.mtg);});
+  }catch(e){}
+  try{
+    const people=await (await fetch("/entities")).json();
+    $("#peopleChips").innerHTML = people.length ? people.map(p=>
+      `<span class="chip" style="cursor:pointer" data-key="${esc(p.key)}"><span class="dot" style="background:var(--accent)"></span>${esc(p.display)}</span>`).join("")
+      : '<div class="sub">No owners identified yet.</div>';
+    $("#peopleChips").querySelectorAll("[data-key]").forEach(n=>n.onclick=()=>loadEntity(n.dataset.key, n.textContent.trim()));
+  }catch(e){}
+}
+async function loadEntity(key, name){
+  try{
+    const owned=await (await fetch("/entity?key="+encodeURIComponent(key))).json();
+    const ico={DECISION:"◆",ACTION:"☑",RISK:"⚑"};
+    $("#personDetail").innerHTML = `<h3 style="margin:6px 0 8px">${esc(name)} owns <span class="sub">(${owned.length})</span></h3>`+
+      (owned.length?`<ul class="ai">`+owned.map(o=>
+        `<li><div><div>${ico[o.label]||"•"} ${esc(o.display)}</div><div class="meta" style="margin-top:6px"><span class="badge">${esc(o.label.toLowerCase())}</span><span class="badge" style="cursor:pointer" data-mtg="${o.meeting_id}">open meeting →</span></div></div></li>`
+      ).join("")+`</ul>`:'<div class="empty">Nothing owned.</div>');
+    $("#personDetail").querySelectorAll("[data-mtg]").forEach(n=>n.onclick=()=>{showView("meetings");openMeeting(n.dataset.mtg);});
+  }catch(e){}
+}
+
+// --- live (real-time) meeting: mic → gateway /v1/realtime (captions + live speaker labels) → stop → batch ---
+let live={ws:null, ac:null, proc:null, src:null, analyser:null, raf:0, stream:null, samples:[], text:"", running:false, segs:[], partial:"", partialSpk:null, timer:0, t0:0};
+const liveStatus=s=>{$("#liveStatus").textContent=s};
+const SPK_COLORS=["#2563eb","#16a34a","#db2777","#d97706","#7c3aed","#0891b2","#dc2626","#4b5563"];
+function spkLabel(s){ const n=parseInt((s||"").split("_")[1]); return isNaN(n)?(s||"?"):("Speaker "+(n+1)); }
+function spkColor(s){ const n=parseInt((s||"").split("_")[1]); return SPK_COLORS[isNaN(n)?7:(n%SPK_COLORS.length)]; }
+function setLiveSpeaker(s){
+  const el=$("#liveSpeaker");
+  if(!s){ el.classList.add("hidden"); return; }
+  el.classList.remove("hidden"); el.textContent="🎙 "+spkLabel(s);
+  el.style.background=spkColor(s); el.style.color="#fff"; el.style.borderColor=spkColor(s);
+}
+// WhisperLive sends only its CURRENT rolling window each frame (it trims/rolls per utterance),
+// so we ACCUMULATE instead of replacing: when a new, unrelated window starts we commit the prior
+// one to live.segs (keeping the speaker it had), and keep the latest as the live "partial". This
+// stops earlier captions from vanishing and stops the first speaker being dumped into an
+// owner-less lead-in. live.text holds the full accumulated transcript (for the consultant/proactive).
+function liveFrame(text, speaker){
+  text=(text||"").trim();
+  if(text){
+    const p=live.partial, nz=s=>s.trim().toLowerCase();
+    let sameWindow=true;
+    if(p && nz(p)!==nz(text)){
+      // same utterance window if one extends the other or they share most of their common prefix
+      // (e.g. "Maria Santa"→"Maria Santos here"). Use a RATIO, not an absolute floor, so short
+      // repeats like "Bye."→"Bye." count as the same window instead of each becoming a segment.
+      let i=0; const n=Math.min(p.length,text.length); while(i<n && p[i]===text[i]) i++;
+      sameWindow = text.startsWith(p) || p.startsWith(text) || (n>0 && i/n>=0.6);
+    }
+    if(!sameWindow && p){
+      const last=live.segs[live.segs.length-1];
+      if(!(last && nz(last.text)===nz(p))) live.segs.push({speaker:live.partialSpk, text:p}); // commit, skip a consecutive dup
+    }
+    live.partial=text;
+  }
+  if(speaker) live.partialSpk=speaker;     // update AFTER commit so the committed window keeps its own speaker
+  live.text=live.segs.map(s=>s.text).concat(live.partial?[live.partial]:[]).join(" ").trim();
+  if(liveChan) liveChan.postMessage({text:live.text});   // feed a popped-out private Advisor
+  setLiveSpeaker(live.partialSpk);
+  paintLive();
+}
+// Cross-window channel so the private Advisor can run in its OWN window (off any screen-share).
+const liveChan = ("BroadcastChannel" in window) ? new BroadcastChannel("sealscribe-live") : null;
+function paintLive(){
+  const box=$("#liveTranscript");
+  if(!live.segs.length && !live.partial){ box.innerHTML='<div class="empty">listening…</div>'; box.scrollTop=1e9; return; }
+  const seg=(s,t,isPartial)=>{
+    const c=spkColor(s), badge=s?`<span class="badge" style="background:${c};color:#fff;border-color:${c};margin-right:8px">${esc(spkLabel(s))}</span>`:"";
+    return `<div style="margin-bottom:10px">${badge}${esc(t)}${isPartial?'<span class="lcaret">▍</span>':''}</div>`;
+  };
+  let html=live.segs.map(x=>seg(x.speaker,x.text,false)).join("");
+  if(live.partial) html+=seg(live.partialSpk, live.partial, true);
+  box.innerHTML=html; box.scrollTop=1e9;
+}
+// Linear resample mic audio (native rate, e.g. 48 kHz) → 16 kHz for WhisperLive.
+// (Forcing AudioContext({sampleRate:16000}) makes Chrome deliver SILENT samples — capture
+// at the device's native rate and downsample here instead.)
+function resampleTo16k(f32, fromRate){
+  if(fromRate===16000) return new Float32Array(f32);
+  const ratio=fromRate/16000, n=Math.floor(f32.length/ratio), out=new Float32Array(n);
+  for(let i=0;i<n;i++){ const t=i*ratio, i0=Math.floor(t), f=t-i0, i1=Math.min(i0+1,f32.length-1); out[i]=f32[i0]*(1-f)+f32[i1]*f; }
+  return out;
+}
+// Live mic monitor: waveform + level meter driven by an AnalyserNode on the raw mic source.
+// This is the honest "is it hearing me?" indicator — it reads the device directly.
+function startWaveform(){
+  const cv=$("#liveWave"), ctx=cv.getContext("2d"), buf=new Float32Array(live.analyser.fftSize);
+  (function draw(){
+    if(!live.running){ ctx.clearRect(0,0,cv.width,cv.height); $("#liveLevelBar").style.width="0%"; return; }
+    live.raf=requestAnimationFrame(draw);
+    live.analyser.getFloatTimeDomainData(buf);
+    let sum=0; for(let i=0;i<buf.length;i++) sum+=buf[i]*buf[i];
+    const rms=Math.sqrt(sum/buf.length), hot=rms>0.008;
+    const W=cv.width, H=cv.height; ctx.clearRect(0,0,W,H);
+    ctx.lineWidth=2; ctx.strokeStyle=hot?"#16a34a":"#94a3b8"; ctx.beginPath();
+    for(let i=0;i<W;i++){ const y=H/2 + buf[Math.floor(i/W*buf.length)]*H*0.45; i?ctx.lineTo(i,y):ctx.moveTo(i,y); }
+    ctx.stroke();
+    $("#liveLevelBar").style.width=Math.min(100, Math.round(rms*400))+"%";
+  })();
+}
+function buildWav(chunks, rate){
+  const n=chunks.reduce((a,c)=>a+c.length,0), buf=new ArrayBuffer(44+n*2), dv=new DataView(buf);
+  const w=(o,s)=>{for(let i=0;i<s.length;i++)dv.setUint8(o+i,s.charCodeAt(i))};
+  w(0,"RIFF");dv.setUint32(4,36+n*2,true);w(8,"WAVE");w(12,"fmt ");dv.setUint32(16,16,true);
+  dv.setUint16(20,1,true);dv.setUint16(22,1,true);dv.setUint32(24,rate,true);dv.setUint32(28,rate*2,true);
+  dv.setUint16(32,2,true);dv.setUint16(34,16,true);w(36,"data");dv.setUint32(40,n*2,true);
+  let o=44; for(const c of chunks)for(let i=0;i<c.length;i++){const s=Math.max(-1,Math.min(1,c[i]));dv.setInt16(o,s<0?s*0x8000:s*0x7fff,true);o+=2;}
+  return new Blob([buf],{type:"audio/wav"});
+}
+async function startLive(){
+  if(live.running)return;
+  if(!window.__realtimeWs){alert("Live STT isn't configured (no realtime_ws).");return}
+  try{ live.stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}}); }
+  catch(e){ alert("Microphone access needed: "+e.message); return; }
+  live.ac=new AudioContext();                 // native device rate; we resample to 16k ourselves
+  try{ await live.ac.resume(); }catch(e){}
+  const RATE=live.ac.sampleRate;
+  live.src=live.ac.createMediaStreamSource(live.stream);
+  live.analyser=live.ac.createAnalyser(); live.analyser.fftSize=1024; live.src.connect(live.analyser);
+  live.proc=live.ac.createScriptProcessor(4096,1,1);
+  live.samples=[]; live.text=""; live.segs=[]; live.partial=""; live.partialSpk=null; setLiveSpeaker(null); paintLive();
+  $("#liveMonitor").classList.remove("hidden");
+  // recording timer (mm:ss) so the user sees the session is live and how long it's been
+  live.t0=Date.now(); const tEl=$("#liveTimer"); tEl.classList.remove("hidden"); tEl.textContent="00:00";
+  const fmt=ms=>{const s=Math.max(0,Math.floor(ms/1000));return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")};
+  clearInterval(live.timer); live.timer=setInterval(()=>{tEl.textContent=fmt(Date.now()-live.t0)},1000);
+  live.running=true; startWaveform();         // mic monitor starts immediately (before WS), so you see input at once
+  // The gateway /v1/realtime proxies WhisperLive AND runs the live diarizer: it handles the
+  // WhisperLive handshake server-side, so we just send audio and read {type:ready|partial|final}
+  // frames whose `speaker` is the stable live diarization label.
+  live.ws=new WebSocket(window.__realtimeWs); live.ws.binaryType="arraybuffer";
+  live.ws.onopen=()=>{ liveStatus("connecting…"); };
+  live.ws.onmessage=ev=>{ let m; try{m=JSON.parse(ev.data)}catch{return}
+    if(m.type==="ready") { liveStatus("● recording"); return; }
+    if(m.type==="error") { liveStatus("live error: "+(m.detail||"backend")); return; }
+    if(m.type==="partial"||m.type==="final"){
+      liveFrame(m.text, m.speaker); maybeProactive();
+    } };
+  live.ws.onerror=()=>liveStatus("live connection error");
+  live.proc.onaudioprocess=e=>{
+    const f=resampleTo16k(e.inputBuffer.getChannelData(0), RATE);
+    live.samples.push(f);
+    if(live.ws&&live.ws.readyState===1) live.ws.send(f.buffer);
+  };
+  live.src.connect(live.proc); live.proc.connect(live.ac.destination);
+  $("#liveStart").disabled=true; $("#liveStop").disabled=false;
+}
+async function stopLive(){
+  if(!live.running)return; live.running=false;
+  cancelAnimationFrame(live.raf); $("#liveMonitor").classList.add("hidden"); setLiveSpeaker(null);
+  clearInterval(live.timer); $("#liveTimer").classList.add("hidden");
+  $("#liveStop").disabled=true; liveStatus("processing…");
+  // clear feedback while the accurate batch pipeline runs (transcribe + diarize + summarize + redact)
+  $("#liveTranscript").innerHTML='<div class="spin"></div><div class="empty">Diarizing &amp; summarizing the recording… this can take up to ~1–2 min for a long meeting.</div>';
+  try{ live.proc.disconnect(); live.src.disconnect(); await live.ac.close(); live.stream.getTracks().forEach(t=>t.stop());
+    if(live.ws){ try{ if(live.ws.readyState===1) live.ws.send("end"); }catch(e){} live.ws.close(); }
+  }catch(e){}
+  const wav=buildWav(live.samples,16000);
+  const fd=new FormData(); fd.append("file",wav,"live.wav");
+  if($("#liveTitle").value)fd.append("title",$("#liveTitle").value);
+  try{
+    const r=await fetch("/meetings",{method:"POST",body:fd});
+    if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(e.detail||("HTTP "+r.status))}
+    liveStatus(""); showView("meetings"); render(await r.json(), URL.createObjectURL(wav)); loadList();
+  }catch(e){
+    // never lose the recording on a transient failure — offer the audio for download / retry
+    liveStatus("");
+    const url=URL.createObjectURL(wav);
+    $("#liveTranscript").innerHTML=`<div class="empty">Processing failed: ${esc(e.message)}<br>Your recording was not lost — <a href="#" id="liveRetry">download the audio</a>, or press Start to record again.</div>`;
+    const rt=$("#liveRetry"); if(rt) rt.onclick=ev=>{ev.preventDefault();const a=document.createElement("a");a.href=url;a.download="meeting.wav";a.click();};
+  }
+  $("#liveStart").disabled=false;
+}
+$("#liveStart").onclick=startLive;
+$("#liveStop").onclick=stopLive;
+
+// Pop the private Advisor into its OWN window so it never enters a screen-share of this tab.
+// advisor.html is same-origin (auth + base URL work) and receives the live transcript via the
+// BroadcastChannel above; the inline pane is hidden while popped out, restored when it closes.
+function popOutAdvisor(){
+  const w=window.open("advisor.html","sealscribeAdvisor","width=460,height=640");
+  if(!w){ alert("Popup blocked — allow popups for this site to pop out the private Advisor."); return; }
+  $("#advisorPane").classList.add("hidden");
+  const t=setInterval(()=>{ if(w.closed){ clearInterval(t); $("#advisorPane").classList.remove("hidden"); } }, 1000);
+  w.focus();
+}
+$("#advisePopout").onclick=popOutAdvisor;
+
+// --- the Facilitator consultant (M1 ask · M2 voice · M3 teams · M4 proactive) ---
+async function askConsultant(auto){
+  const text=(live.text||"").trim(), out=$("#consultOut");
+  if(!text){ if(!auto) out.innerHTML='<div class="empty">No transcript yet — start a live meeting and speak first.</div>'; return; }
+  const btn=$("#consultAsk"), old=btn.textContent; btn.disabled=true; btn.textContent="Thinking…";
+  if(!auto) out.innerHTML='<div class="empty">the Facilitator is thinking…</div>';
+  try{
+    const r=await fetch("/ai/consult",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({text, nudge:auto?undefined:($("#consultNudge").value||undefined), voice:$("#consultVoice").checked})});
+    const d=await r.json();
+    if(!r.ok) throw new Error(d.detail||("HTTP "+r.status));
+    const red=d.redaction&&d.redaction.applied?`<span class="badge" title="PII redacted before the model saw it">redacted ${d.redaction.entity_count||0}</span>`:"";
+    const stub=d.stub?'<span class="badge">stub</span>':"";
+    const spoke=d.audio_b64?'<span class="badge">🔊 spoken</span>':"";
+    const team=d.team&&d.team!=="consultant"?`<span class="badge" title="routed agent team">${esc(d.team)}</span>`:"";
+    const aub=auto?'<span class="badge" title="auto-suggested">● proactive</span>':"";
+    out.innerHTML=`<div style="white-space:pre-wrap;line-height:1.7">${esc(d.text)}</div><div class="row" style="gap:6px;margin-top:8px">${aub}${team}${red}${stub}${spoke}</div>`;
+    if(d.audio_b64){ try{ new Audio("data:audio/wav;base64,"+d.audio_b64).play(); }catch(e){} }   // text already shown; voice is additive
+  }catch(e){ if(!auto) out.innerHTML=`<div class="empty">Consultant unavailable: ${esc(e.message)}</div>`; }
+  finally{ btn.disabled=false; btn.textContent=old; }
+}
+$("#consultAsk").onclick=()=>askConsultant(false);
+
+// --- Advisor private coach (only you see it) ---
+async function askAdvisor(){
+  const text=(live.text||"").trim(), out=$("#adviseOut");
+  if(!text){ out.innerHTML='<div class="empty">No transcript yet — start a live meeting and speak first.</div>'; return; }
+  const b=$("#adviseAsk"), old=b.textContent; b.disabled=true; b.textContent="Thinking…";
+  out.innerHTML='<div class="empty">Advisor is thinking… (private)</div>';
+  try{
+    const r=await fetch("/ai/advise",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text})});
+    const d=await r.json(); if(!r.ok) throw new Error(d.detail||("HTTP "+r.status));
+    out.innerHTML=`<div style="white-space:pre-wrap;line-height:1.7">${esc(d.text)}</div>`;
+  }catch(e){ out.innerHTML=`<div class="empty">Advisor unavailable: ${esc(e.message)}</div>`; }
+  finally{ b.disabled=false; b.textContent=old; }
+}
+$("#adviseAsk").onclick=askAdvisor;
+async function doRewrite(mode){
+  const line=($("#rewriteIn").value||"").trim(), out=$("#rewriteOut");
+  if(!line){ out.textContent="Type a line first."; return; }
+  out.textContent="rephrasing…";
+  try{
+    const r=await fetch("/ai/rewrite",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:line, mode})});
+    const d=await r.json(); if(!r.ok) throw new Error(d.detail||("HTTP "+r.status));
+    out.innerHTML=`<b>${esc(mode)}:</b> ${esc(d.text)}`;
+  }catch(e){ out.textContent="Rewrite unavailable: "+e.message; }
+}
+$("#rwSoften").onclick=()=>doRewrite("soften");
+$("#rwFirm").onclick=()=>doRewrite("firm");
+$("#rwQuestion").onclick=()=>doRewrite("question");
+
+// M4: proactive — auto-ask as the meeting flows, gated so it never spams (off by default).
+let proactive={on:false, lastAt:0, lastLen:0, inFlight:false, cooldownMs:45000, minNewChars:250};
+$("#consultProactive").onchange=e=>{
+  proactive.on=e.target.checked;
+  if(proactive.on){ proactive.lastAt=Date.now(); proactive.lastLen=(live.text||"").length; }  // arm without firing on existing text
+};
+function maybeProactive(){
+  if(!proactive.on) return;
+  const now=Date.now(), len=(live.text||"").length;
+  if(proactiveShouldFire(proactive, len, now)){
+    proactive.inFlight=true; proactive.lastAt=now; proactive.lastLen=len;
+    askConsultant(true).finally(()=>{ proactive.inFlight=false; });
+  }
+}
+
+async function loadDict(){
+  const rows=await (await fetch("/dictionary")).json();
+  const t=$("#dTable");
+  if(!rows.length){t.innerHTML='<div class="empty">No entries yet</div>';return}
+  t.innerHTML=rows.map(e=>`<div class="mitem" data-id="${e.id}" style="display:grid;grid-template-columns:1.6fr .7fr 1.4fr auto auto;gap:10px;align-items:center">
+      <div class="t">${esc(e.canonical)}</div>
+      <div><span class="tag">${esc(e.type||"CUSTOM")}</span></div>
+      <div class="m">${esc((e.aliases||[]).join(", "))||"—"}</div>
+      <label class="tg" style="margin:0"><input type="checkbox" class="dEn" ${e.enabled!==false?"checked":""}> on</label>
+      <button class="btn sm dDel" title="delete">✕</button></div>`).join("");
+  t.querySelectorAll(".mitem").forEach(n=>{
+    const id=n.dataset.id;
+    n.querySelector(".dEn").onchange=ev=>fetch("/dictionary/"+id,{method:"PATCH",
+      headers:{"Content-Type":"application/json"},body:JSON.stringify({enabled:ev.target.checked})});
+    n.querySelector(".dDel").onclick=async()=>{await fetch("/dictionary/"+id,{method:"DELETE"});loadDict()};
+  });
+}
+$("#dTerm").oninput=()=>{
+  const v=$("#dTerm").value.trim();
+  $("#dLint").textContent=(v && (v.length<4 || COMMON.has(v.toLowerCase())))
+    ? `⚠ "${v}" is short/common — use a longer phrase or set it to exact match to avoid over-redaction.` : "";
+};
+$("#dAdd").onclick=async()=>{
+  const canonical=$("#dTerm").value.trim(); if(!canonical)return;
+  const aliases=$("#dAliases").value.split(",").map(s=>s.trim()).filter(Boolean);
+  await fetch("/dictionary",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({canonical,type:$("#dType").value,aliases})});
+  $("#dTerm").value="";$("#dAliases").value="";$("#dLint").textContent="";
+  loadDict();
+};
+
+// init
+fetch("/healthz").then(r=>r.json()).then(h=>{
+  $("#platform").textContent=(h.stub_mode?"stub mode":"live")+" · "+(h.platform||"");
+  let rw=h.realtime_ws||"";
+  // a relative path means "proxy through this origin" → build a same-origin ws/wss URL
+  // (wss when the page is HTTPS, so no mixed-content block on a remote/LAN PC)
+  if(rw.startsWith("/")) rw=(location.protocol==="https:"?"wss://":"ws://")+location.host+rw;
+  window.__realtimeWs=rw;
+  if(!window.__realtimeWs) $("#navLive").style.display="none";   // hide Live tab if unconfigured
+}).catch(()=>{});
+fetch("/ai/consult/config").then(r=>r.json()).then(c=>{
+  $("#consultPane").classList.toggle("hidden", !c.enabled);     // show the consultant pane only when enabled
+  $("#advisorPane").classList.toggle("hidden", !c.enabled);     // the private coach (same opt-in)
+  $("#lcRight").classList.toggle("on", !!c.enabled);            // reveal the assistants column of the cockpit
+  if(c.enabled && c.teams && c.teams.length)
+    $("#teamRoster").innerHTML="Specialist teams (auto-routed): "+c.teams.map(t=>`<span class="badge">${esc(t)}</span>`).join(" ");
+}).catch(()=>{});
+
+// Accessibility pass: announce live regions to screen readers + label the icon/placeholder-only controls.
+["liveStatus","consultOut","adviseOut","liveTranscript"].forEach(id=>{const e=$("#"+id);if(e){e.setAttribute("aria-live","polite");if(id==="liveStatus")e.setAttribute("role","status");}});
+const _aria={liveTitle:"Meeting title",rewriteIn:"Line to rephrase",liveWave:"Microphone input waveform",q:"Search meetings",search:"Search meetings",liveTimer:"Recording time"};
+for(const id in _aria){const e=$("#"+id);if(e&&!e.getAttribute("aria-label"))e.setAttribute("aria-label",_aria[id]);}
+loadList();
+</script>
+</body>
+</html>

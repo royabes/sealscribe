@@ -1,0 +1,9 @@
+[
+  {"canonical": "Globex Corporation", "type": "COMPANY", "aliases": ["Globex"]},
+  {"canonical": "Initech", "type": "COMPANY", "aliases": []},
+  {"canonical": "Umbrella Industries", "type": "COMPANY", "aliases": ["Umbrella"]},
+  {"canonical": "Hooli", "type": "COMPANY", "aliases": []},
+  {"canonical": "Stark Industries", "type": "COMPANY", "aliases": ["Stark"]},
+  {"canonical": "Project Apollo", "type": "PROJECT", "aliases": ["Apollo"]},
+  {"canonical": "Project Borealis", "type": "PROJECT", "aliases": ["Borealis"], "match_mode": "exact"}
+]
