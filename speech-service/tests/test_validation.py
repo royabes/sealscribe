@@ -70,3 +70,15 @@ def test_known_transcription_model_still_works(client):
         data={"model": "whisper-large-v3"},
     )
     assert r.status_code == 200
+
+
+def test_openai_standard_model_names_map_to_active(client):
+    # OpenAI SDKs/clients (and tools like Voice Mode) send fixed names — `whisper-1`,
+    # `tts-1` — that a local OpenAI-compatible gateway maps to its ACTIVE model, not a 400.
+    r = client.post(
+        "/v1/audio/transcriptions",
+        files={"file": ("a.wav", b"12345", "audio/wav")},
+        data={"model": "whisper-1"},
+    )
+    assert r.status_code == 200
+    assert client.post("/v1/audio/speech", json={"input": "hi", "model": "tts-1"}).status_code == 200

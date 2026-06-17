@@ -27,16 +27,28 @@ def require_text(text: str, field: str = "input") -> str:
     return text
 
 
+# OpenAI clients send fixed model names (e.g. "whisper-1", "tts-1"); a local OpenAI-compatible
+# gateway maps those generic names to whatever it actually serves (the active model), so any
+# off-the-shelf OpenAI SDK or tool just works without knowing our registry's option names.
+_OPENAI_GENERIC_MODELS = {
+    "whisper-1", "gpt-4o-transcribe", "gpt-4o-mini-transcribe",   # STT
+    "tts-1", "tts-1-hd", "gpt-4o-mini-tts",                       # TTS
+}
+
+
 def resolve_model(registry, capability: str, requested: str | None) -> dict:
     """Resolve a per-request model override to a model option dict.
 
-    Omitted → the active model. A non-empty but unknown name → 400 (rather than
-    silently serving the active model), matching the admin path and OpenAI."""
+    Omitted → the active model. A real registry option → that option. A standard OpenAI model
+    name (whisper-1 / tts-1 / …) → the active model (so OpenAI clients work). Any other unknown
+    name → 400 (rather than silently serving the active model)."""
     if not requested:
         return registry.active(capability)
     options = registry.capability(capability).get("options") or {}
-    if requested not in options:
-        raise HTTPException(
-            status_code=400, detail=f"unknown model '{requested}' for {capability}"
-        )
-    return registry.option(capability, requested)
+    if requested in options:
+        return registry.option(capability, requested)
+    if requested.lower() in _OPENAI_GENERIC_MODELS:
+        return registry.active(capability)
+    raise HTTPException(
+        status_code=400, detail=f"unknown model '{requested}' for {capability}"
+    )
